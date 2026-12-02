@@ -1,0 +1,11 @@
+{
+  "name": "shorts-linter",
+  "version": "1.0.0",
+  "description": "Score a YouTube Short script (hook, pacing, weak claims) before you record it. Web app and CLI, zero dependencies.",
+  "bin": { "shorts-linter": "bin/shorts-linter.js" },
+  "main": "docs/linter.js",
+  "scripts": { "test": "node --test" },
+  "keywords": ["youtube-shorts", "script", "linter", "content", "ai-writing"],
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}
