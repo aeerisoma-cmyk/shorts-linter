@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorts Linter: score your Short before you record it</title>
+<meta name="description" content="Paste a YouTube Shorts script. Get a hook score, pacing timeline and a list of weak claims in under a second. Runs fully in your browser.">
+<style>
+:root{
+  --bg:#070a16; --panel:rgba(255,255,255,.045); --line:rgba(255,255,255,.09); --text:#e9ecf8; --mute:#8b93b3;
+  --a:#7c5cff; --b:#22d3ee; --c:#ff5ca8; --ok:#34d399; --warn:#fbbf24; --err:#fb7185; --info:#60a5fa;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;overflow-x:hidden}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(1200px 700px at 15% -10%,#1b1450 0%,transparent 60%),radial-gradient(900px 600px at 100% 10%,#0b3a4d 0%,transparent 55%),radial-gradient(900px 700px at 50% 120%,#3a0f3d 0%,transparent 60%),var(--bg)}
+.sky i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.6;animation:tw 4s infinite ease-in-out}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 70px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.2px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;box-shadow:0 8px 30px rgba(124,92,255,.45)}
+.logo svg{width:22px;height:22px}
+.pill{font-size:12px;color:var(--mute);border:1px solid var(--line);padding:6px 12px;border-radius:99px;background:var(--panel);backdrop-filter:blur(8px)}
+.pill b{color:var(--ok);font-weight:600}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.04;margin:0 0 12px;letter-spacing:-1.2px;font-weight:800}
+h1 span{background:linear-gradient(90deg,var(--b),var(--a) 50%,var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mute);max-width:640px;margin:0 0 30px;font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:1.6px;color:var(--mute);margin:0;font-weight:600}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;color:var(--text);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:13px;transition:.15s}
+button:hover{background:rgba(255,255,255,.13);transform:translateY(-1px)}
+button.primary{background:linear-gradient(135deg,var(--a),#5b8cff);border-color:transparent;font-weight:600}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.editor{position:relative;height:340px}
+.mirror,textarea{position:absolute;inset:0;margin:0;padding:18px 20px;font:17px/1.7 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;white-space:pre-wrap;word-wrap:break-word;overflow:auto;border:0;letter-spacing:0}
+.mirror{color:transparent;pointer-events:none}
+textarea{background:transparent;color:var(--text);caret-color:var(--b);resize:none;width:100%;height:100%}
+textarea::placeholder{color:#5c6489}
+.mirror mark{color:transparent;border-radius:5px;padding:1px 0;transition:background .2s}
+mark.error{background:rgba(251,113,133,.30);box-shadow:inset 0 -2px 0 var(--err)}
+mark.warn{background:rgba(251,191,36,.24);box-shadow:inset 0 -2px 0 var(--warn)}
+mark.info{background:rgba(96,165,250,.20);box-shadow:inset 0 -2px 0 var(--info)}
+mark.active{outline:2px solid #fff;outline-offset:1px;background:rgba(255,255,255,.28)}
+.foot{display:flex;gap:18px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+.foot b{color:var(--text);font-variant-numeric:tabular-nums}
+.score{display:flex;align-items:center;gap:22px;padding:22px}
+.ring{position:relative;width:150px;height:150px;flex:none}
+.ring svg{width:150px;height:150px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:11;stroke-linecap:round}
+.ring .bg{stroke:rgba(255,255,255,.08)}
+.ring .fg{stroke:url(#g);transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.ring .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .num b{font-size:44px;line-height:1;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.ring .num span{font-size:12px;color:var(--mute);margin-top:4px}
+.verdict h3{margin:0 0 4px;font-size:22px;letter-spacing:-.4px}
+.verdict p{margin:0;color:var(--mute);font-size:14px}
+.cats{padding:0 22px 22px;display:grid;gap:12px}
+.cat{display:grid;grid-template-columns:86px 1fr 34px;align-items:center;gap:12px;font-size:13px}
+.cat .t{height:8px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}
+.cat .t i{display:block;height:100%;border-radius:9px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.cat em{font-style:normal;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.tl{padding:18px 20px 22px;margin-top:18px}
+.tl .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.track{position:relative;height:74px;border-radius:12px;background:rgba(255,255,255,.04);overflow:hidden;border:1px solid var(--line)}
+.zone{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(124,92,255,.18) 0 6px,transparent 6px 12px);border-right:1px dashed rgba(124,92,255,.7)}
+.beat{position:absolute;top:10px;bottom:10px;border-radius:9px;padding:6px 8px;font-size:11px;line-height:1.25;overflow:hidden;color:#0b1020;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.35);transition:.15s;white-space:nowrap;text-overflow:ellipsis}
+.beat:hover{transform:translateY(-2px);filter:brightness(1.15)}
+.beat.hook{background:linear-gradient(135deg,#a78bfa,#7c5cff)}
+.beat.body{background:linear-gradient(135deg,#67e8f9,#22d3ee)}
+.beat.close{background:linear-gradient(135deg,#f9a8d4,#ff5ca8)}
+.ruler{position:relative;height:20px;margin-top:6px;color:var(--mute);font-size:11px}
+.ruler span{position:absolute;transform:translateX(-50%)}
+.legend{display:flex;gap:14px;color:var(--mute);font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.finds{margin-top:18px}
+.finds .bar{border-bottom:1px solid var(--line)}
+.list{display:grid;gap:0;max-height:430px;overflow:auto}
+.f{display:grid;grid-template-columns:10px 1fr auto;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);cursor:pointer;align-items:start;transition:.12s}
+.f:hover,.f.active{background:rgba(255,255,255,.06)}
+.f .dot{width:10px;height:10px;border-radius:50%;margin-top:7px}
+.f.error .dot{background:var(--err);box-shadow:0 0 12px var(--err)}.f.warn .dot{background:var(--warn);box-shadow:0 0 12px var(--warn)}.f.info .dot{background:var(--info);box-shadow:0 0 12px var(--info)}
+.f b{display:block;font-size:14px}
+.f p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.f .tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 9px;height:fit-content;text-transform:capitalize}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+.ok-all{color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#10162e;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;font-size:13px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{margin-top:40px;color:var(--mute);font-size:13px;text-align:center}
+footer a{color:var(--b)}
+</style>
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg></div>shorts-linter</div>
+    <div class="pill"><b>&#9679;</b> runs in your browser. Your script never leaves this page.</div>
+  </header>
+
+  <h1>Score your Short <span>before you record it.</span></h1>
+  <p class="lead">Paste a script. In under a second you get a hook check, a second-by-second pacing map, and every weak claim underlined, so the fixes happen before voiceover and editing.</p>
+
+  <div class="grid">
+    <section class="card" aria-label="Script editor">
+      <div class="bar">
+        <h2>Script</h2>
+        <div class="chips" id="samples"></div>
+      </div>
+      <div class="editor">
+        <div class="mirror" id="mirror" aria-hidden="true"></div>
+        <textarea id="ta" spellcheck="false" placeholder="Paste your Short script here. One idea, spoken words only."></textarea>
+      </div>
+      <div class="foot">
+        <span><b id="sWords">0</b> words</span>
+        <span>about <b id="sSecs">0</b> s</span>
+        <span>grade <b id="sGrade">0</b></span>
+        <span><b id="sSent">0</b> sentences</span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Score">
+      <div class="score">
+        <div class="ring">
+          <svg viewBox="0 0 150 150"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".6" stop-color="#7c5cff"/><stop offset="1" stop-color="#ff5ca8"/></linearGradient></defs>
+            <circle class="bg" cx="75" cy="75" r="64"/><circle class="fg" id="arc" cx="75" cy="75" r="64" stroke-dasharray="402.1" stroke-dashoffset="402.1"/></svg>
+          <div class="num"><b id="scoreNum">0</b><span id="scoreGrade">paste a script</span></div>
+        </div>
+        <div class="verdict"><h3 id="vTitle">Waiting for a script</h3><p id="vText">Pick a sample above to see it work.</p></div>
+      </div>
+      <div class="cats" id="cats"></div>
+    </section>
+  </div>
+
+  <section class="card tl" aria-label="Pacing timeline">
+    <div class="head"><h2>Pacing map</h2>
+      <div class="legend"><span><i style="background:#7c5cff"></i>hook</span><span><i style="background:#22d3ee"></i>body</span><span><i style="background:#ff5ca8"></i>close</span><span><i style="background:repeating-linear-gradient(135deg,#7c5cff 0 3px,transparent 3px 6px)"></i>first 3 s</span></div></div>
+    <div class="track" id="track"></div>
+    <div class="ruler" id="ruler"></div>
+  </section>
+
+  <section class="card finds" aria-label="Findings">
+    <div class="bar"><h2 id="fCount">Findings</h2>
+      <div class="chips"><button id="fErr" class="primary">All</button><button data-f="error">Errors</button><button data-f="warn">Warnings</button><button data-f="info">Tips</button></div>
+      <div class="chips"><button id="copyReport">Copy report</button><button id="copyAI">Copy AI rewrite prompt</button></div></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <footer>Open source, MIT. Rules and CLI: <a href="https://github.com/aeerisoma-cmyk/shorts-linter">github.com/aeerisoma-cmyk/shorts-linter</a></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script src="linter.js"></script>
+<script>
+(function(){
+var SAMPLES={
+ "Weak draft":"Hey guys, welcome back to the channel. So today we are going to talk about something that is basically really shocking, and scientists say that maybe it is probably the best thing ever because it is 100% proven and everyone knows that the number 1420405751.768 is kind of important in a very big way for all of us.",
+ "Strong draft":"In 1977, a radio telescope in Ohio heard a signal from deep space. It has never been heard again. It lasted 72 seconds. That is the entire time the telescope could look at that spot. Days later, a volunteer astronomer spotted it on a printout. He circled it, and wrote one word. Wow. Nearly fifty years later, nobody has explained it. Was it aliens? Nobody knows. Follow for more facts that sound fake.",
+ "Fact list":"Here are three facts about the ocean. Number one. The ocean covers about seventy percent of the Earth. Number two. We have explored less than twenty percent of it, which is crazy when you think about it. Number three. There are more historic artifacts on the sea floor than in all the museums on Earth, apparently. Like and subscribe for more."
+};
+var $=function(i){return document.getElementById(i)};
+var ta=$("ta"),mirror=$("mirror"),list=$("list"),track=$("track"),ruler=$("ruler");
+var CIRC=402.1,filter="all",active=-1,res=null;
+var COLORS={hook:"#7c5cff",pacing:"#22d3ee",clarity:"#60a5fa",trust:"#fbbf24",retention:"#ff5ca8"};
+var LABEL={hook:"Hook",pacing:"Pacing",clarity:"Clarity",trust:"Trust",retention:"Retention"};
+
+// stars
+var sky=$("sky");for(var i=0;i<70;i++){var s=document.createElement("i");s.style.left=Math.random()*100+"%";s.style.top=Math.random()*100+"%";s.style.animationDelay=(Math.random()*4)+"s";s.style.transform="scale("+(0.6+Math.random()*1.4)+")";sky.appendChild(s)}
+
+// samples
+Object.keys(SAMPLES).forEach(function(k){var b=document.createElement("button");b.textContent=k;b.onclick=function(){ta.value=SAMPLES[k];run();ta.focus()};$("samples").appendChild(b)});
+
+function h(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function esc(s){return h(s)}
+
+function paint(text){
+  var n=text.length,lvl=new Array(n).fill(0),ids=new Array(n).fill(-1),rank={info:1,warn:2,error:3};
+  res.findings.forEach(function(f){
+    if(f.end-f.start>n*0.8)return;
+    for(var i=f.start;i<f.end&&i<n;i++){if(rank[f.sev]>=lvl[i]){lvl[i]=rank[f.sev];ids[i]=f.id}}
+  });
+  var out="",i=0,names=["","info","warn","error"];
+  while(i<n){
+    var j=i;while(j<n&&lvl[j]===lvl[i]&&ids[j]===ids[i])j++;
+    var seg=h(text.slice(i,j));
+    out+=lvl[i]?'<mark class="'+names[lvl[i]]+(ids[i]===active?" active":"")+'">'+seg+"</mark>":seg;
+    i=j;
+  }
+  mirror.innerHTML=out+"\n";
+}
+
+function renderCats(){
+  var c=$("cats");c.innerHTML="";
+  Object.keys(LABEL).forEach(function(k){
+    var v=res.empty?0:res.categories[k];
+    var d=document.createElement("div");d.className="cat";
+    d.innerHTML='<span>'+LABEL[k]+'</span><div class="t"><i style="width:'+v+'%;background:'+COLORS[k]+'"></i></div><em>'+v+'</em>';c.appendChild(d)});
+}
+
+function renderTimeline(){
+  track.innerHTML="";ruler.innerHTML="";
+  var total=Math.max(45,res.beats.length?res.beats[res.beats.length-1].t1:45);
+  total=Math.ceil(total/5)*5;
+  var z=document.createElement("div");z.className="zone";z.style.left="0";z.style.width=(3/total*100)+"%";track.appendChild(z);
+  res.beats.forEach(function(b){
+    var d=document.createElement("div");d.className="beat "+b.kind;
+    d.style.left=(b.t0/total*100)+"%";d.style.width="calc("+((b.t1-b.t0)/total*100)+"% - 3px)";
+    d.title=b.t0+"s to "+b.t1+"s: "+b.text;d.textContent=b.text;
+    d.onclick=function(){ta.focus();ta.setSelectionRange(b.start,b.end)};
+    track.appendChild(d)});
+  for(var t=0;t<=total;t+=5){var s=document.createElement("span");s.style.left=(t/total*100)+"%";s.textContent=t+"s";ruler.appendChild(s)}
+}
+
+function renderList(){
+  list.innerHTML="";
+  var items=res.findings.filter(function(f){return filter==="all"||f.sev===filter});
+  var counts={error:0,warn:0,info:0};res.findings.forEach(function(f){counts[f.sev]++});
+  $("fCount").textContent=res.empty?"Findings":res.findings.length+" findings  |  "+counts.error+" errors  |  "+counts.warn+" warnings  |  "+counts.info+" tips";
+  if(res.empty){list.innerHTML='<div class="empty">Findings show up here as you type.</div>';return}
+  if(!items.length){list.innerHTML='<div class="empty ok-all">Nothing to flag here. Nice work.</div>';return}
+  items.forEach(function(f){
+    var d=document.createElement("div");d.className="f "+f.sev+(f.id===active?" active":"");
+    d.innerHTML='<span class="dot"></span><div><b>'+h(f.title)+'</b><p>'+h(f.msg)+'</p></div><span class="tag">'+f.cat+'</span>';
+    d.onclick=function(){active=f.id;paint(ta.value);renderList();ta.focus();if(f.end-f.start<ta.value.length*0.8){ta.setSelectionRange(f.start,f.end);}};
+    list.appendChild(d)});
+}
+
+function run(){
+  var text=ta.value;res=ShortsLinter.lint(text);
+  $("sWords").textContent=res.stats.words;$("sSecs").textContent=res.stats.seconds;$("sGrade").textContent=res.stats.gradeLevel;$("sSent").textContent=res.stats.sentences;
+  $("scoreNum").textContent=res.empty?"0":res.score;
+  $("arc").style.strokeDashoffset=CIRC*(1-(res.empty?0:res.score/100));
+  var title,msg;
+  if(res.empty){title="Waiting for a script";msg="Pick a sample above to see it work.";$("scoreGrade").textContent="paste a script"}
+  else{
+    $("scoreGrade").textContent="grade "+res.grade;
+    var weakest=Object.keys(res.categories).sort(function(a,b){return res.categories[a]-res.categories[b]})[0];
+    if(res.score>=90){title="Ready to record";msg="Clean hook, tight pacing, no weak claims. Record it."}
+    else if(res.score>=75){title="Close";msg="Fix the highlighted spots, start with "+LABEL[weakest].toLowerCase()+"."}
+    else if(res.score>=55){title="Needs a rewrite pass";msg="Biggest drag: "+LABEL[weakest].toLowerCase()+". Click any finding to jump to it."}
+    else{title="Don't record this yet";msg="Weakest area is "+LABEL[weakest].toLowerCase()+". Start with the hook."}
+  }
+  $("vTitle").textContent=title;$("vText").textContent=msg;
+  active=-1;paint(text);renderCats();renderTimeline();renderList();
+  try{localStorage.setItem("shorts-linter-draft",text)}catch(e){}
+}
+
+ta.addEventListener("input",run);
+ta.addEventListener("scroll",function(){mirror.scrollTop=ta.scrollTop});
+document.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){filter=b.dataset.f;pick(b)}});
+$("fErr").onclick=function(){filter="all";pick($("fErr"))};
+function pick(el){document.querySelectorAll(".finds .bar .chips:nth-child(2) button").forEach(function(x){x.classList.remove("primary")});el.classList.add("primary");renderList()}
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(function(){e.classList.remove("show")},1800)}
+function copy(t,m){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast(m)},function(){ta.select();toast("Copy blocked by the browser")})}
+$("copyReport").onclick=function(){if(res.empty)return;copy(ShortsLinter.toMarkdown(res),"Report copied")};
+$("copyAI").onclick=function(){if(res.empty)return;copy(ShortsLinter.aiPrompt(ta.value,res),"AI rewrite prompt copied. Paste it into any chat model.")};
+
+var saved="";try{saved=localStorage.getItem("shorts-linter-draft")||""}catch(e){}
+var q=new URLSearchParams(location.search).get("sample");
+ta.value=q&&SAMPLES[q]?SAMPLES[q]:saved||SAMPLES["Weak draft"];
+run();
+})();
+</script>
+</body>
+</html>
